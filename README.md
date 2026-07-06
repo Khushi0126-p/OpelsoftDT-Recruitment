@@ -1,81 +1,214 @@
-# OpelsoftDT — Recruitment Workflow
+# OpelsoftDT – Recruitment Workflow
 
-Full-stack feature: recruiters create job requirements (with a JD file upload that
-auto-parses PDF/DOCX into an editable text field), and the saved requirements
-appear on a public job feed.
+A full-stack recruitment management application where recruiters can create and manage job requirements, upload Job Descriptions (JD), automatically extract text from PDF/DOCX files, publish job openings, and allow candidates to view complete job details and apply online.
+
+---
+
+# Features
+
+### Recruiter Portal
+- Create new job requirements
+- Upload PDF/DOCX Job Descriptions
+- Auto-extract JD text using AI-assisted parsing
+- Edit extracted JD before publishing
+- Save requirements to Supabase
+- Manage job status and work type
+
+### Public Job Portal
+- View all active job openings
+- Search jobs by title, client, or location
+- Open a detailed Job Description page
+- View complete job information
+- Apply for jobs using an Apply Now form
+- Upload resume while applying
+
+---
+
+# Tech Stack
+
+## Frontend
+- Next.js (Pages Router)
+- React.js
+- Tailwind CSS
+
+## Backend
+- Node.js
+- Express.js
+
+## Database
+- Supabase (PostgreSQL)
+
+## File Upload & Parsing
+- Multer
+- pdf-parse
+- Mammoth
+
+---
+
+# Project Structure
 
 ```
 OpelsoftDT-Recruitment/
-├── backend/                     Node.js / Express / MongoDB (Mongoose)
-│   ├── src/
-│   │   ├── config/db.js         MongoDB connection
-│   │   ├── models/Requirement.js
-│   │   ├── controllers/requirementController.js
-│   │   ├── routes/requirementRoutes.js   (Multer upload config lives here)
-│   │   ├── app.js               Express app + middleware
-│   │   └── server.js            Entry point
-│   ├── tmp/uploads/             Temp storage for JD files (auto-deleted after parsing)
-│   ├── .env.example
-│   └── package.json
+
+backend/
 │
-└── frontend/                    Next.js (Pages Router) + Tailwind CSS
-    ├── src/
-    │   ├── components/RequirementForm.jsx   Recruiter form + JD upload
-    │   ├── pages/
-    │   │   ├── _app.js
-    │   │   ├── index.js         Recruiter console (renders the form)
-    │   │   └── PublicJobs.jsx   Public job feed  → served at /PublicJobs
-    │   └── styles/globals.css
-    ├── .env.local.example
-    ├── tailwind.config.js
-    ├── postcss.config.js
-    └── package.json
+├── src/
+│   ├── config/
+│   │      supabase.js
+│   │
+│   ├── controllers/
+│   │      requirementController.js
+│   │
+│   ├── routes/
+│   │      requirementRoutes.js
+│   │
+│   ├── app.js
+│   └── server.js
+│
+├── tmp/
+├── package.json
+└── .env.example
+
+
+frontend/
+│
+├── src/
+│   ├── components/
+│   │      RequirementForm.jsx
+│   │
+│   ├── pages/
+│   │      index.js
+│   │      PublicJobs.jsx
+│   │      jobs/
+│   │          [id].jsx
+│   │
+│   └── styles/
+│          globals.css
+│
+├── package.json
+└── .env.local.example
 ```
 
-## Prerequisites
+---
 
-- Node.js 18+
-- A MongoDB instance — either local (`mongod`) or a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster
+# Application Workflow
 
-## 1. Backend setup
+### Recruiter Workflow
+
+1. Recruiter opens the Recruiter Console.
+2. Fills in Job Requirement details.
+3. Uploads a JD in PDF or DOCX format.
+4. Backend extracts the text automatically.
+5. Recruiter edits the extracted content if required.
+6. Job is saved in Supabase.
+7. Job instantly appears in the Public Job Feed.
+
+---
+
+### Candidate Workflow
+
+1. Candidate opens the Public Job Feed.
+2. Searches available jobs.
+3. Clicks on a Job Card.
+4. Views complete Job Details.
+5. Clicks **Apply Now**.
+6. Fills application details.
+7. Uploads resume.
+8. Application is submitted successfully.
+
+---
+
+# API Endpoints
+
+## Requirements
+
+| Method | Endpoint | Description |
+|---------|----------|-------------|
+| POST | /api/requirements | Create Job Requirement |
+| GET | /api/requirements/public | Get Public Jobs |
+| GET | /api/requirements/:id | Get Job Details |
+| POST | /api/requirements/parse-jd | Parse JD Document |
+| POST | /api/requirements/:id/apply | Submit Job Application |
+
+---
+
+# Environment Variables
+
+## Backend
+
+Create a `.env` file inside the backend folder.
+
+```
+PORT=5000
+
+SUPABASE_URL=your_supabase_url
+
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+
+CLIENT_URL=http://localhost:3000
+```
+
+---
+
+## Frontend
+
+Create `.env.local`
+
+```
+NEXT_PUBLIC_API_URL=http://localhost:5000
+```
+
+---
+
+# Running the Project
+
+## Backend
 
 ```bash
 cd backend
 npm install
-cp .env.example .env
-# edit .env if your MongoDB URI or port differs from the defaults
 npm run dev
 ```
 
-The API starts on `http://localhost:5000`. Check `http://localhost:5000/api/health` to confirm it's running.
+Backend runs on
 
-## 2. Frontend setup
+```
+http://localhost:5000
+```
 
-Open a second terminal:
+---
+
+## Frontend
 
 ```bash
 cd frontend
 npm install
-cp .env.local.example .env.local
 npm run dev
 ```
 
-The app starts on `http://localhost:3000`.
+Frontend runs on
 
-- `/` — recruiter console with the requirement form and JD upload
-- `/PublicJobs` — public-facing job feed
+```
+http://localhost:3000
+```
 
-## How the JD upload works
+---
 
-1. Recruiter drops or selects a PDF/DOCX in the form.
-2. The file posts to `POST /api/requirements/parse-jd` (Multer saves it temporarily to `backend/tmp/uploads`).
-3. The backend extracts text with `pdf-parse` (PDF) or `mammoth` (DOCX), deletes the temp file, and returns the text.
-4. The text populates the "Compiled job description" textarea — still editable before submit.
-5. On submit, `POST /api/requirements` saves the full record to MongoDB.
-6. `GET /api/requirements/public` powers the public feed, returning only `new`/`active`/`submitted` requirements and omitting internal-only fields (`owner`, `sourceContact`, `notes`).
+# Future Enhancements
 
-## Before production
+- Recruiter Authentication
+- Candidate Login
+- Email Notifications
+- Resume Management
+- Dashboard Analytics
+- Application Tracking
+- Admin Panel
 
-- Add auth middleware to `POST /api/requirements` and `POST /api/requirements/parse-jd` — they're currently open.
-- Point `MONGODB_URI` at your production cluster and `NEXT_PUBLIC_API_URL` / `CLIENT_URL` at your deployed domains.
-- The project already includes a Docker-friendly structure if you're deploying to Cloud Run — add a `Dockerfile` per service when you're ready for that step.
+---
+
+# Author
+
+Khushi
+
+
+
